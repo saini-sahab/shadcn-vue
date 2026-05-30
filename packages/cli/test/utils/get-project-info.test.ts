@@ -1,8 +1,16 @@
 import path from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { FRAMEWORKS } from '../../src/utils/frameworks'
 import { getProjectInfo } from '../../src/utils/get-project-info'
+
+const globalWithOptionalDeno = globalThis as typeof globalThis & {
+  Deno?: Record<string, unknown>
+}
+
+afterEach(() => {
+  delete globalWithOptionalDeno.Deno
+})
 
 describe('get project info', async () => {
   it.each([
@@ -51,5 +59,24 @@ describe('get project info', async () => {
         path.resolve(__dirname, `../fixtures/frameworks/${name}`),
       ),
     ).toStrictEqual(type)
+  })
+
+  it('supports deno + vite fixture', async () => {
+    globalWithOptionalDeno.Deno = {}
+
+    expect(
+      await getProjectInfo(
+        path.resolve(__dirname, '../fixtures/frameworks/deno-vite'),
+      ),
+    ).toStrictEqual({
+      framework: FRAMEWORKS.vite,
+      isSrcDir: true,
+      typescript: false,
+      tailwindConfigFile: null,
+      tailwindCssFile: 'src/index.css',
+      tailwindVersion: 'v4',
+      aliasPrefix: '@',
+      packageManager: 'deno',
+    })
   })
 })

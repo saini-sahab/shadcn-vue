@@ -1,11 +1,20 @@
 import path from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import {
   createConfig,
   getConfig,
   getRawConfig,
+  resolveConfigPaths,
 } from '../../src/utils/get-config'
+
+const globalWithOptionalDeno = globalThis as typeof globalThis & {
+  Deno?: Record<string, unknown>
+}
+
+afterEach(() => {
+  delete globalWithOptionalDeno.Deno
+})
 
 it('get raw config', async () => {
   expect(
@@ -42,6 +51,30 @@ it('get config', async () => {
   await expect(
     getConfig(path.resolve(__dirname, '../fixtures/config-invalid')),
   ).rejects.toThrowError()
+
+  globalWithOptionalDeno.Deno = {}
+  await expect(
+    resolveConfigPaths(
+      path.resolve(__dirname, '../fixtures/frameworks/deno-vite-no-alias'),
+      {
+        style: 'default',
+        typescript: true,
+        tailwind: {
+          config: '',
+          css: 'src/index.css',
+          baseColor: 'neutral',
+          cssVariables: true,
+          prefix: '',
+        },
+        aliases: {
+          components: '@/components',
+          utils: '@/lib/utils',
+        },
+      },
+    ),
+  ).rejects.toThrowError(
+    /No import alias configuration found\./,
+  )
 
   // expect(
   //   await getConfig(path.resolve(__dirname, '../fixtures/config-partial')),

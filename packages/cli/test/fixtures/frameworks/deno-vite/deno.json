@@ -1,0 +1,11 @@
+{
+  "imports": {
+    "tailwindcss": "npm:tailwindcss@^4.1.0",
+    "@vue/runtime-dom": "npm:@vue/runtime-dom@^3.5.0"
+  },
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  }
+}
