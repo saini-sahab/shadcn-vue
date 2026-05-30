@@ -10,6 +10,7 @@ import {
   rawConfigSchema,
   workspaceConfigSchema,
 } from '@/src/schema'
+import { getDenoAliasTsConfig, isDenoRuntime } from '@/src/utils/get-deno-config'
 import { detectFrameworkConfigFiles, getProjectInfo, isTypeScriptProject } from '@/src/utils/get-project-info'
 import { resolveImport } from '@/src/utils/resolve-import'
 
@@ -64,13 +65,16 @@ export async function resolveConfigPaths(
             : './jsconfig.json',
   )
 
-  // Read tsconfig.json.
+  // Read tsconfig.json / jsconfig.json first.
   const tsConfig = await getTsconfig(tsConfigPath, isTypeScript ? undefined : 'jsconfig.json')
+  const hasTsPaths = !!Object.entries(tsConfig?.config.compilerOptions?.paths ?? {}).length
+  const aliasConfig = hasTsPaths ? tsConfig : getDenoAliasTsConfig(cwd)
 
-  if (tsConfig === null) {
-    throw new Error(
-      `Failed to load ${config.typescript ? 'tsconfig' : 'jsconfig'}.json.`.trim(),
-    )
+  if (
+    aliasConfig === null
+    || !Object.entries(aliasConfig.config.compilerOptions?.paths ?? {}).length
+  ) {
+    throw new Error(`No import alias configuration found. Please define compilerOptions.paths in your tsconfig.json${isDenoRuntime() ? 'or deno.json' : ''}.`)
   }
 
   return configSchema.parse({
@@ -81,35 +85,35 @@ export async function resolveConfigPaths(
         ? path.resolve(cwd, config.tailwind.config)
         : '',
       tailwindCss: path.resolve(cwd, config.tailwind.css),
-      utils: await resolveImport(config.aliases.utils, tsConfig),
-      components: await resolveImport(config.aliases.components, tsConfig),
+      utils: await resolveImport(config.aliases.utils, aliasConfig),
+      components: await resolveImport(config.aliases.components, aliasConfig),
       ui: config.aliases.ui
-        ? await resolveImport(config.aliases.ui, tsConfig)
+        ? await resolveImport(config.aliases.ui, aliasConfig)
         : path.resolve(
-            (await resolveImport(config.aliases.components, tsConfig))
+            (await resolveImport(config.aliases.components, aliasConfig))
             ?? cwd,
             'ui',
           ),
       // TODO: Make this configurable.
       // For now, we assume the lib and composables directories are one level up from the components directory.
       lib: config.aliases.lib
-        ? await resolveImport(config.aliases.lib, tsConfig)
+        ? await resolveImport(config.aliases.lib, aliasConfig)
         : path.resolve(
-            (await resolveImport(config.aliases.utils, tsConfig)) ?? cwd,
+            (await resolveImport(config.aliases.utils, aliasConfig)) ?? cwd,
             '..',
           ),
       hooks: config.aliases.hooks
-        ? await resolveImport(config.aliases.hooks, tsConfig)
+        ? await resolveImport(config.aliases.hooks, aliasConfig)
         : path.resolve(
-            (await resolveImport(config.aliases.components, tsConfig))
+            (await resolveImport(config.aliases.components, aliasConfig))
             ?? cwd,
             '..',
             'hooks',
           ),
       composables: config.aliases.composables
-        ? await resolveImport(config.aliases.composables, tsConfig)
+        ? await resolveImport(config.aliases.composables, aliasConfig)
         : path.resolve(
-            (await resolveImport(config.aliases.components, tsConfig))
+            (await resolveImport(config.aliases.components, aliasConfig))
             ?? cwd,
             '..',
             'composables',
@@ -197,7 +201,7 @@ export async function findPackageRoot(cwd: string, resolvedPath: string) {
   const commonRoot = findCommonRoot(cwd, resolvedPath)
   const relativePath = path.relative(commonRoot, resolvedPath)
 
-  const packageRoots = await glob('**/package.json', {
+  const packageRoots = await glob('**/{package.json,deno.json,deno.jsonc}', {
     cwd: commonRoot,
     deep: 3,
     ignore: ['**/node_modules/**', '**/dist/**', '**/build/**', '**/public/**'],

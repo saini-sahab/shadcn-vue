@@ -10,6 +10,7 @@ import { z } from 'zod'
 import { getShadcnRegistryIndex } from '@/src/registry/api'
 import { FRAMEWORKS } from '@/src/utils/frameworks'
 import { getConfig, resolveConfigPaths } from '@/src/utils/get-config'
+import { getDenoAliasTsConfig } from '@/src/utils/get-deno-config'
 import { getPackageInfo } from '@/src/utils/get-package-info'
 import { getPackageManager } from '@/src/utils/updaters/update-dependencies'
 
@@ -237,15 +238,17 @@ export async function getTsConfigAliasPrefix(cwd: string) {
         : isTypeScript
           ? './tsconfig.json'
           : './jsconfig.json')
+  const hasTsPaths = !!Object.entries(tsConfig?.config.compilerOptions?.paths ?? {}).length
+  const aliasConfig = hasTsPaths ? tsConfig : getDenoAliasTsConfig(cwd)
 
   if (
-    tsConfig === null
-    || !Object.entries(tsConfig.config.compilerOptions?.paths ?? {}).length
+    aliasConfig === null
+    || !Object.entries(aliasConfig.config.compilerOptions?.paths ?? {}).length
   ) {
     return null
   }
 
-  const aliasPaths = tsConfig.config.compilerOptions?.paths ?? {}
+  const aliasPaths = aliasConfig.config.compilerOptions?.paths ?? {}
 
   // This assume that the first alias is the prefix.
   for (const [alias, paths] of Object.entries(aliasPaths)) {

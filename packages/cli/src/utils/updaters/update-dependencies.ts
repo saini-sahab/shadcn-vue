@@ -5,6 +5,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { detectPackageManager } from 'nypm'
 import { x } from 'tinyexec'
+import { isDenoRuntime } from '@/src/utils/get-deno-config'
 import { spinner } from '@/src/utils/spinner'
 
 export type SupportedPackageManager = PackageManagerName
@@ -15,11 +16,12 @@ export type SupportedPackageManager = PackageManagerName
  *
  * Detection order:
  * 1. `nypm.detectPackageManager` (lockfile / `packageManager` field)
- * 2. `node_modules/.pnpm` directory — strong signal pnpm was used even when
+ * 2. Deno runtime + `deno.json`/`deno.jsonc`/`deno.lock`
+ * 3. `node_modules/.pnpm` directory — strong signal pnpm was used even when
  *    the lockfile is missing (e.g. interrupted prior install)
- * 3. With `withFallback: true`, the parent process' `npm_config_user_agent`
+ * 4. With `withFallback: true`, the parent process' `npm_config_user_agent`
  *    (e.g. `pnpm dlx` exports `pnpm/<version> ...`)
- * 4. Fallback to `'npm'`
+ * 5. Fallback to `'npm'`
  */
 export async function getPackageManager(
   cwd: string,
@@ -28,6 +30,18 @@ export async function getPackageManager(
   const detected = await detectPackageManager(cwd)
   if (detected?.name) {
     return detected.name
+  }
+
+  // Keep Deno manifest-based detection scoped to Deno runtime.
+  if (
+    isDenoRuntime()
+    && (
+      fs.existsSync(path.join(cwd, 'deno.json'))
+      || fs.existsSync(path.join(cwd, 'deno.jsonc'))
+      || fs.existsSync(path.join(cwd, 'deno.lock'))
+    )
+  ) {
+    return 'deno'
   }
 
   if (fs.existsSync(path.join(cwd, 'node_modules', '.pnpm'))) {

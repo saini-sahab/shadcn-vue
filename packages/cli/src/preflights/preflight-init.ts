@@ -3,6 +3,7 @@ import type { initOptionsSchema } from '@/src/commands/init'
 import fs from 'fs-extra'
 import path from 'pathe'
 import * as ERRORS from '@/src/utils/errors'
+import { hasProjectManifest } from '@/src/utils/get-deno-config'
 import { getProjectInfo } from '@/src/utils/get-project-info'
 import { highlighter } from '@/src/utils/highlighter'
 import { logger } from '@/src/utils/logger'
@@ -14,10 +15,10 @@ export async function preFlightInit(
   const errors: Record<string, boolean> = {}
 
   // Ensure target directory exists.
-  // Check for empty project. We assume if no package.json exists, the project is empty.
+  // Check for empty project. We assume if no project manifest(package.json or deno.json) exists, the project is empty.
   if (
     !fs.existsSync(options.cwd)
-    || !fs.existsSync(path.resolve(options.cwd, 'package.json'))
+    || !hasProjectManifest(options.cwd)
   ) {
     errors[ERRORS.MISSING_DIR_OR_EMPTY_PROJECT] = true
     return {

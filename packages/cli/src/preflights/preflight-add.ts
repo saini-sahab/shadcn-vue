@@ -4,6 +4,7 @@ import fs from 'fs-extra'
 import path from 'pathe'
 import * as ERRORS from '@/src/utils/errors'
 import { getConfig } from '@/src/utils/get-config'
+import { hasProjectManifest } from '@/src/utils/get-deno-config'
 import { highlighter } from '@/src/utils/highlighter'
 import { logger } from '@/src/utils/logger'
 
@@ -11,10 +12,10 @@ export async function preFlightAdd(options: z.infer<typeof addOptionsSchema>) {
   const errors: Record<string, boolean> = {}
 
   // Ensure target directory exists.
-  // Check for empty project. We assume if no package.json exists, the project is empty.
+  // Check for empty project. We assume if no project manifest exists, the project is empty.
   if (
     !fs.existsSync(options.cwd)
-    || !fs.existsSync(path.resolve(options.cwd, 'package.json'))
+    || !hasProjectManifest(options.cwd)
   ) {
     errors[ERRORS.MISSING_DIR_OR_EMPTY_PROJECT] = true
     return {
