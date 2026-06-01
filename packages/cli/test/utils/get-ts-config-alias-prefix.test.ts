@@ -74,4 +74,18 @@ describe('get ts config alias prefix', async () => {
 
     expect(await getTsConfigAliasPrefix(cwd)).toBe('@')
   })
+
+  it('normalizes a trailing slash alias prefix', async () => {
+    const cwd = await fs.mkdtemp(path.join(os.tmpdir(), 'shadcn-vue-alias-slash-'))
+
+    await fs.writeJSON(path.join(cwd, 'tsconfig.json'), {
+      compilerOptions: {
+        paths: {
+          '@/': ['./src/'],
+        },
+      },
+    })
+
+    expect(await getTsConfigAliasPrefix(cwd)).toBe('@')
+  })
 })

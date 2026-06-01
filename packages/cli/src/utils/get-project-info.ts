@@ -12,6 +12,7 @@ import { FRAMEWORKS } from '@/src/utils/frameworks'
 import { getConfig, resolveConfigPaths } from '@/src/utils/get-config'
 import { getDenoAliasTsConfig } from '@/src/utils/get-deno-config'
 import { getPackageInfo } from '@/src/utils/get-package-info'
+import { normalizeAliasPrefix } from '@/src/utils/normalize-alias'
 import { getPackageManager } from '@/src/utils/updaters/update-dependencies'
 
 export type TailwindVersion = 'v3' | 'v4' | null
@@ -258,14 +259,15 @@ export async function getTsConfigAliasPrefix(cwd: string) {
       || paths.includes('./app/*')
       || paths.includes('./resources/js/*') // Laravel.
     ) {
-      const cleanAlias = alias.replace(/\/\*$/, '') ?? null
+      const cleanAlias = normalizeAliasPrefix(alias)
       // handle Nuxt
-      return cleanAlias === '#build' ? '@' : cleanAlias
+      return cleanAlias ? (cleanAlias === '#build' ? '@' : cleanAlias) : null
     }
   }
 
   // Use the first alias as the prefix.
-  return Object.keys(aliasPaths)?.[0]?.replace(/\/\*$/, '') ?? null
+  const firstAlias = normalizeAliasPrefix(Object.keys(aliasPaths)?.[0] ?? '')
+  return firstAlias || null
 }
 
 export async function getTsConfig(cwd: string) {
