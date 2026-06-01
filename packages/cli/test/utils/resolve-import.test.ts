@@ -99,3 +99,49 @@ it('resolve import without base url', async () => {
   //   path.resolve(cwd, 'foo/bar'),
   // )
 })
+
+it('resolves self-referential alias mappings to filesystem paths', () => {
+  expect(
+    resolveImport('@/common/components', {
+      config: {
+        compilerOptions: {
+          baseUrl: '/Users/shadcn/Projects/foobar',
+          paths: {
+            '@/*': ['@/*'],
+          },
+        },
+      },
+      path: '',
+    }),
+  ).toEqual('/Users/shadcn/Projects/foobar/common/components')
+
+  expect(
+    resolveImport('@/common/components', {
+      config: {
+        compilerOptions: {
+          baseUrl: '/Users/shadcn/Projects/foobar',
+          paths: {
+            '@/*': ['@/src/*'],
+          },
+        },
+      },
+      path: '',
+    }),
+  ).toEqual('/Users/shadcn/Projects/foobar/src/common/components')
+})
+
+it('resolves deno-style prefix alias without wildcard in pattern', () => {
+  expect(
+    resolveImport('@/pieces/common/components', {
+      path: '/Users/shadcn/Projects/foobar/deno.jsonc',
+      config: {
+        compilerOptions: {
+          baseUrl: '.',
+          paths: {
+            '@/': ['./src/'],
+          },
+        },
+      },
+    }),
+  ).toEqual('/Users/shadcn/Projects/foobar/src/pieces/common/components')
+})

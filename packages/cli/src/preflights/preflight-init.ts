@@ -3,7 +3,7 @@ import type { initOptionsSchema } from '@/src/commands/init'
 import fs from 'fs-extra'
 import path from 'pathe'
 import * as ERRORS from '@/src/utils/errors'
-import { hasProjectManifest } from '@/src/utils/get-deno-config'
+import { hasProjectManifest, isDenoRuntime } from '@/src/utils/get-deno-config'
 import { getProjectInfo } from '@/src/utils/get-project-info'
 import { highlighter } from '@/src/utils/highlighter'
 import { logger } from '@/src/utils/logger'
@@ -146,7 +146,11 @@ export async function preFlightInit(
 
     if (errors[ERRORS.IMPORT_ALIAS_MISSING]) {
       logger.break()
-      logger.error(`No import alias found in your tsconfig.json file.`)
+      logger.error(
+        isDenoRuntime()
+          ? 'No import alias configuration found. Please define compilerOptions.paths in your tsconfig.json or deno.json.'
+          : 'No import alias found in your tsconfig.json file.',
+      )
       if (projectInfo?.framework.links.installation) {
         logger.error(
           `Visit ${highlighter.info(
